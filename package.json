@@ -1,0 +1,17 @@
+{
+  "name": "bonextdoor-random-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "보넥도 팬 최애 기반 랜덤채팅",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}
