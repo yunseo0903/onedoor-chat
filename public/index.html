@@ -363,16 +363,9 @@
     </div>
     <div class="scroll">
       <p class="board-note">방 제목을 설정해서 최대 4명과 함께 대화할 수 있어요.</p>
-      <div id="r-age-pick" class="age-pick" hidden>
-        <p>연령대를 선택하면 같은 연령대의 방만 보여요.</p>
-        <div class="seg" id="r-age-seg">
-          <button type="button" class="chip" data-age="minor">미성년자</button>
-          <button type="button" class="chip" data-age="adult">성인</button>
-        </div>
-      </div>
-      <div id="r-main" hidden>
+      <div id="r-main">
         <div class="board-bar">
-          <span class="hint" id="r-flag" style="flex:1;align-self:center;margin:0"></span>
+          <span style="flex:1"></span>
           <button class="ghost" id="r-refresh">새로고침</button>
           <button class="ghost" id="r-toggle">방 만들기</button>
         </div>
@@ -387,7 +380,6 @@
               <button type="button" class="chip on" data-n="4">4명</button>
             </div>
           </div>
-          <button type="button" class="chip" id="r-same" style="width:100%;margin-bottom:16px">같은 연령대만 입장</button>
           <button class="primary" type="submit">만들고 입장</button>
         </form>
         <div id="r-list"></div>
@@ -831,7 +823,8 @@ function loadBoard(silent, useCache) {
 $("b-refresh").addEventListener("click", () => loadBoard());
 $("b-filter").addEventListener("change", renderBoard);
 setInterval(() => {
-  if (document.hidden || !socket.connected || !age) return;
+  if (document.hidden || !socket.connected) return;
+  if (!age && current !== "rooms") return;
   const a = document.activeElement;
   if (current === "board" && !(a && $("b-list").contains(a))) loadBoard(true);
   if (current === "rooms" && !(a && $("r-list").contains(a))) loadRooms(true);
@@ -1089,35 +1082,25 @@ function renderInbox() {
 let rVer = {};
 let rList = {};
 let rMax = 4;
-let rSame = false;
-$("r-same").addEventListener("click", () => { rSame = !rSame; $("r-same").classList.toggle("on", rSame); });
 function openRooms() {
   show("rooms");
   $("r-write").hidden = true;
-  if (!age) { $("r-age-pick").hidden = false; $("r-main").hidden = true; return; }
-  $("r-age-pick").hidden = true;
-  $("r-main").hidden = false;
   $("r-title").textContent = "그룹 채팅";
-  $("r-flag").textContent = nonfes ? "논페스 방만 보여요" : "논페스가 아닌 방만 보여요";
   loadRooms(false, true);
 }
 $("open-rooms").addEventListener("click", openRooms);
 $("r-back").addEventListener("click", () => show("select"));
-document.querySelectorAll("#r-age-seg .chip").forEach((c) => c.addEventListener("click", () => {
-  age = c.dataset.age; store.set("age", age); renderOpts(); openRooms();
-}));
 function loadRooms(silent, useCache) {
-  if (!age) return;
-  const k = age + ":" + nonfes;
+  const k = String(age);
   if (useCache && rList[k]) renderRooms();
-  socket.emit("rooms:list", { age, nonfes, ver: (useCache || silent) && rList[k] ? rVer[k] : undefined }, (res) => {
+  socket.emit("rooms:list", { age, ver: (useCache || silent) && rList[k] ? rVer[k] : undefined }, (res) => {
     if (!res || res.error) return silent || toast((res && res.error) || "불러오지 못했어요");
     if (!res.unchanged) { rList[k] = res.rooms; rVer[k] = res.ver; }
     renderRooms();
   });
 }
 function renderRooms() {
-  const list = rList[age + ":" + nonfes] || [];
+  const list = rList[String(age)] || [];
   const box = $("r-list");
   box.textContent = "";
   if (!list.length) return box.appendChild(el("div", "empty", "열려 있는 방이 없어요. 첫 방을 만들어 보세요!"));
@@ -1125,14 +1108,14 @@ function renderRooms() {
     const card = el("div", "post room-card");
     const left = el("div");
     left.appendChild(el("div", "rt", r.title));
-    left.appendChild(el("div", "rn", `${r.count}/${r.max}명${r.sameAge ? " · 같은 연령대만" : ""}`));
+    left.appendChild(el("div", "rn", `${r.count}/${r.max}명`));
     const go = el("button", "ghost sm", r.count >= r.max ? "가득 참" : "입장");
     go.disabled = r.count >= r.max;
     go.addEventListener("click", () => {
       if (!consented) return ($("consent").hidden = false);
       if (room) socket.emit("leave");
       leaveRoomState();
-      socket.emit("room:join", { roomId: r.id, age, nonfes }, (res) => {
+      socket.emit("room:join", { roomId: r.id, age }, (res) => {
         if (res && res.error) { toast(res.error); loadRooms(); }
       });
     });
@@ -1153,7 +1136,7 @@ $("r-write").addEventListener("submit", (e) => {
   if (title.length < 2) return toast("방 제목을 2자 이상 적어 주세요");
   if (room) socket.emit("leave");
   leaveRoomState();
-  socket.emit("room:create", { title, max: rMax, age, nonfes, sameAge: rSame }, (res) => {
+  socket.emit("room:create", { title, max: rMax, age }, (res) => {
     if (res && res.error) return toast(res.error);
     $("r-name").value = "";
   });
