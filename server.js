@@ -592,11 +592,11 @@ function registerRooms(socket, ip) {
   const me = () => socket.data.cid;
 
   socket.on("rooms:list", (p, cb) => {
-    if (!p || !isAge(p.age)) return err(cb, "연령대를 선택해 주세요");
-    const nonfes = !!p.nonfes;
-    if (p.ver === ver.rooms) return reply(cb, { ver: ver.rooms, unchanged: true });
+    const myAge = p && isAge(p.age) ? p.age : null;
+    if (FORCE_MINORS_SEPARATE && !myAge) return err(cb, "연령대를 먼저 선택해 주세요");
+    if (p && p.ver === ver.rooms && !FORCE_MINORS_SEPARATE) return reply(cb, { ver: ver.rooms, unchanged: true });
     const list = [...rooms.values()]
-      .filter((r) => r.kind === "open" && (r.age === null || r.age === p.age) && r.nonfes === nonfes)
+      .filter((r) => r.kind === "open" && (r.age === null || r.age === myAge))
       .sort((a, b) => b.created - a.created)
       .slice(0, LIST_LIMIT)
       .map((r) => ({ id: r.id, title: r.title, count: r.members.size, max: r.max, sameAge: r.age !== null }));
@@ -605,7 +605,8 @@ function registerRooms(socket, ip) {
 
   socket.on("room:create", (p, cb) => {
     if (!requireConsent(socket, cb)) return;
-    if (!p || !isAge(p.age)) return err(cb, "연령대를 선택해 주세요");
+    if (!p) return err(cb, "잘못된 요청이에요");
+    if (FORCE_MINORS_SEPARATE && !isAge(p.age)) return err(cb, "연령대를 먼저 선택해 주세요");
     const title = maskPublic(String(p.title || "").trim().slice(0, ROOM.maxTitle));
     if (title.length < ROOM.minTitle) return err(cb, "방 제목을 2자 이상 적어 주세요");
     const max = Math.min(ROOM.maxMax, Math.max(ROOM.minMax, Number(p.max) || ROOM.maxMax));
@@ -613,7 +614,7 @@ function registerRooms(socket, ip) {
     if (open >= ROOM.maxPerAge * 2) return err(cb, "지금은 방이 너무 많아요. 잠시 후에 다시 만들어 주세요");
     if (!allow(ip, "roomcreate", ROOM.createGapMs)) return err(cb, "방은 1분에 하나만 만들 수 있어요");
     leaveAll(me());
-    const room = newRoom({ kind: "open", title, max, age: p.sameAge ? p.age : null, nonfes: !!p.nonfes });
+    const room = newRoom({ kind: "open", title, max, age: FORCE_MINORS_SEPARATE ? p.age : null, nonfes: false });
     addMember(room, me(), socket);
     ver.rooms++;
     sendEnter(room, me(), {});
@@ -624,7 +625,7 @@ function registerRooms(socket, ip) {
     if (!requireConsent(socket, cb)) return;
     const room = p && rooms.get(p.roomId);
     if (!room || room.kind !== "open") return err(cb, "방을 찾을 수 없어요");
-    if ((room.age !== null && room.age !== p.age) || room.nonfes !== !!p.nonfes) return err(cb, "입장할 수 없는 방이에요");
+    if (room.age !== null && room.age !== p.age) return err(cb, "입장할 수 없는 방이에요");
     if (room.members.has(me())) return err(cb, "이미 들어와 있어요");
     if (room.members.size >= room.max) return err(cb, "방이 가득 찼어요");
     leaveAll(me());
