@@ -248,16 +248,11 @@
     </div>
     <div class="gap"></div>
     <button type="button" class="chip" id="same-age" style="width:100%">같은 연령대끼리만 연결</button>
-    <p class="hint">선택하지 않으면 1:1은 전체 연령과 연결돼요. 랜덤 3명 그룹도 이 옵션을 선택해야 연령대가 분리돼요.</p>
+    <p class="hint">선택하지 않으면 전체 연령과 연결돼요.</p>
 
     <div class="gap"></div>
     <button type="button" class="chip" id="nonfes" style="width:100%">논페스<small>체크한 사람끼리만 연결돼요</small></button>
 
-    <div class="label">대화 방식</div>
-    <div class="seg" id="mode-seg">
-      <button type="button" class="chip" data-mode="1">1:1 채팅</button>
-      <button type="button" class="chip" data-mode="3">랜덤 3명 그룹</button>
-    </div>
 
     <div class="gap"></div>
     <button class="primary" id="start">채팅 시작</button>
@@ -448,7 +443,7 @@ const selected = new Set();
 let age = store.get("age", null);
 let sameAge = store.get("sameAge", false);
 let nonfes = store.get("nonfes", false);
-let mode = store.get("mode", 1);
+const mode = 1;
 let lastDrop = store.get("lastDrop", null);
 let room = null;          // 현재 방 정보
 let seen = new Set();     // 이미 표시한 메시지 번호 (중복 방지)
@@ -526,15 +521,11 @@ makeChips($("chips"), selected, () => {
 // ---- 연령대 / 논페스 / 방식 ----
 function renderOpts() {
   document.querySelectorAll("#age-seg .chip").forEach((c) => c.classList.toggle("on", c.dataset.age === age));
-  document.querySelectorAll("#mode-seg .chip").forEach((c) => c.classList.toggle("on", Number(c.dataset.mode) === mode));
   $("same-age").classList.toggle("on", sameAge);
   $("nonfes").classList.toggle("on", nonfes);
 }
 document.querySelectorAll("#age-seg .chip").forEach((c) => c.addEventListener("click", () => {
   age = age === c.dataset.age ? null : c.dataset.age; store.set("age", age); renderOpts();
-}));
-document.querySelectorAll("#mode-seg .chip").forEach((c) => c.addEventListener("click", () => {
-  mode = Number(c.dataset.mode); store.set("mode", mode); renderOpts();
 }));
 $("same-age").addEventListener("click", () => { sameAge = !sameAge; store.set("sameAge", sameAge); renderOpts(); });
 $("nonfes").addEventListener("click", () => { nonfes = !nonfes; store.set("nonfes", nonfes); renderOpts(); });
