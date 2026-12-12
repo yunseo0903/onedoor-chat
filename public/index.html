@@ -362,7 +362,7 @@
       <span class="ttl" id="r-title">그룹 채팅</span>
     </div>
     <div class="scroll">
-      <p class="board-note">방 제목을 정해서 최대 4명이 함께 대화하는 방이에요. 같은 논페스 설정의 방만 보여요. 방을 만들 때 '같은 연령대만'을 켜면 그 연령대만 들어올 수 있어요. 방이 비면 자동으로 사라져요.</p>
+      <p class="board-note">방 제목을 설정해서 최대 4명과 함께 대화할 수 있어요.</p>
       <div id="r-age-pick" class="age-pick" hidden>
         <p>연령대를 선택하면 같은 연령대의 방만 보여요.</p>
         <div class="seg" id="r-age-seg">
@@ -1097,7 +1097,7 @@ function openRooms() {
   if (!age) { $("r-age-pick").hidden = false; $("r-main").hidden = true; return; }
   $("r-age-pick").hidden = true;
   $("r-main").hidden = false;
-  $("r-title").textContent = `그룹 채팅 · ${AGE_LABEL[age]}`;
+  $("r-title").textContent = "그룹 채팅";
   $("r-flag").textContent = nonfes ? "논페스 방만 보여요" : "논페스가 아닌 방만 보여요";
   loadRooms(false, true);
 }
