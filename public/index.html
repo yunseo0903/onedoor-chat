@@ -177,6 +177,52 @@
     max-width: 90vw; text-align: center; z-index: 10;
   }
   #toast.show { opacity: 0.95; }
+
+  .toolbar { flex-wrap: wrap; }
+  .pad > *, .scroll > * { flex-shrink: 0; }
+  .grid, .seg, .seg3, .btn-grid, .tabs { gap: 12px; }
+  .chip { padding: 14px 8px; }
+  .primary { padding: 16px; }
+  .gap { height: 14px; }
+  .label { margin: 26px 0 10px; }
+  .hint { margin: 10px 0 0; }
+  .notice { margin-top: 22px; }
+  .post { margin-bottom: 14px; padding: 14px; }
+  .post .actions { gap: 10px; margin-top: 12px; }
+  .board-bar { gap: 10px; margin-bottom: 16px; }
+  .board-note { margin-bottom: 16px; }
+  .slot-head { margin: 24px 0 12px; }
+  #b-write, #r-write { padding: 16px !important; margin-bottom: 18px !important; }
+  #b-write .f, #r-write .f { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+  #b-write .chip { padding: 10px 4px; font-size: 13.5px; }
+  #b-write textarea { min-height: 90px; }
+  .req-form, .cmt-form { gap: 10px; margin-top: 12px; }
+  .cmt { margin-bottom: 10px; }
+  .comments { margin-top: 12px; padding-top: 12px; }
+  .toolbar { gap: 10px; padding: 12px 14px; }
+  .scroll, .pad { padding-left: 20px; padding-right: 20px; }
+
+  #roombar { padding: 6px 14px; font-size: 12.5px; color: var(--sub); border-bottom: 1px dashed var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  #roombar[hidden] { display: none; }
+  #roombar .warn { color: #b3261e; font-weight: 700; }
+  .msg .who { display: block; font-size: 11px; font-weight: 700; color: var(--accent-dark); margin-bottom: 1px; }
+  #consent {
+    position: fixed; inset: 0; background: rgba(59,26,40,.55); z-index: 30;
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  #consent[hidden] { display: none; }
+  #consent .box { background: var(--card); max-width: 460px; width: 100%; max-height: 92dvh; overflow-y: auto; padding: 18px; border: 1px solid var(--line); }
+  #consent h2 { margin-bottom: 8px; }
+  #consent ul { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; color: var(--text); }
+  #consent li { margin-bottom: 4px; }
+  #consent label { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; margin-bottom: 8px; cursor: pointer; }
+  #consent input[type=checkbox] { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+  .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .room-card { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .room-card .rt { font-weight: 700; word-break: break-word; }
+  .room-card .rn { font-size: 12px; color: var(--sub); }
+  #invite .ghost { padding: 4px 9px; }
 </style>
 </head>
 <body>
@@ -186,7 +232,7 @@
     <span id="online-box">접속 중 · 0명</span>
   </header>
 
-  <!-- 1. 최애 선택 -->
+  <!-- 1. 선택 -->
   <section id="screen-select" class="pad">
     <div class="row">
       <h2>최애 pick</h2>
@@ -202,15 +248,27 @@
     </div>
     <div class="gap"></div>
     <button type="button" class="chip" id="same-age" style="width:100%">같은 연령대끼리만 연결</button>
-    <p class="hint">선택하지 않으면 전체 연령과 연결돼요.</p>
+    <p class="hint">선택하지 않으면 1:1은 전체 연령과 연결돼요. 랜덤 3명 그룹도 이 옵션을 선택해야 연령대가 분리돼요.</p>
+
+    <div class="gap"></div>
+    <button type="button" class="chip" id="nonfes" style="width:100%">논페스<small>체크한 사람끼리만 연결돼요</small></button>
+
+    <div class="label">대화 방식</div>
+    <div class="seg" id="mode-seg">
+      <button type="button" class="chip" data-mode="1">1:1 채팅</button>
+      <button type="button" class="chip" data-mode="3">랜덤 3명 그룹</button>
+    </div>
 
     <div class="gap"></div>
     <button class="primary" id="start">채팅 시작</button>
     <div class="gap"></div>
+    <button class="chip" id="rejoin" style="width:100%" hidden>직전에 채팅한 상대와 다시 이어가기</button>
+    <div class="gap"></div>
     <div class="btn-grid">
       <button class="chip" id="open-board">사람 찾기 게시판</button>
       <button class="chip" id="open-friends">친구 구함 게시판</button>
-      <button class="chip wide" id="open-inbox">요청함</button>
+      <button class="chip" id="open-rooms">그룹 채팅</button>
+      <button class="chip" id="open-inbox">요청함</button>
     </div>
     <p class="notice">모든 대화는 서버에 저장되지 않아요.</p>
   </section>
@@ -227,11 +285,13 @@
   <section id="screen-chat" hidden>
     <div class="toolbar">
       <button class="ghost" id="next">다음 상대</button>
+      <button class="ghost" id="rejoin2" hidden>다시 이어가기</button>
       <button class="ghost danger" id="report">신고</button>
       <span class="spacer"></span>
       <button class="ghost" id="chat-board">게시판</button>
       <button class="ghost" id="exit">나가기</button>
     </div>
+    <div id="roombar" hidden><span id="rb-title"></span><span id="rb-state"></span></div>
     <div id="messages"></div>
     <form id="send" autocomplete="off">
       <input id="input" maxlength="300" placeholder="메시지를 입력하세요" enterkeyhint="send">
@@ -239,92 +299,46 @@
     </form>
   </section>
 
-  <!-- 4. 사람 찾기 게시판 -->
+  <!-- 4. 게시판 (사람 찾기 / 친구 구함 공용) -->
   <section id="screen-board" hidden>
     <div class="toolbar">
-      <button class="ghost" id="board-back">← 뒤로</button>
-      <span class="ttl" id="board-title">사람 찾기 게시판</span>
-    </div>
-    <div id="board-scroll">
-      <p class="board-note">연결이 끊겨서 놓친 상대를 찾는 곳이에요. 개인정보는 적지 마세요. 글은 24시간 뒤 자동으로 삭제돼요.</p>
-
-      <div id="age-pick" class="age-pick" hidden>
-        <p>연령대를 선택하면 같은 연령대의 글만 보여요.</p>
-        <div class="seg" id="board-age-seg">
-          <button type="button" class="chip" data-age="minor">미성년자</button>
-          <button type="button" class="chip" data-age="adult">성인</button>
-        </div>
-      </div>
-
-      <div id="board-main" hidden>
-        <div class="board-bar">
-          <select id="slot-filter"><option value="">전체 시간</option></select>
-          <button class="ghost" id="refresh">새로고침</button>
-          <button class="ghost" id="toggle-write">글쓰기</button>
-        </div>
-
-        <form id="write" hidden autocomplete="off">
-          <label class="f"><span>튕긴 시각 (10분 단위로 분류돼요)</span>
-            <input type="time" id="w-time" required>
-          </label>
-          <div class="f"><span>내 최애 (선택)</span><div class="grid" id="w-chips"></div></div>
-          <label class="f"><span>내용</span>
-            <textarea id="w-text" maxlength="200" placeholder="예) 성호 얘기하다가 끊겼어요. 혹시 저랑 얘기하던 분이면 댓글 남겨 주세요!" required></textarea>
-            <div id="w-count">0/200</div>
-          </label>
-          <button class="primary" type="submit">올리기</button>
-        </form>
-
-        <div id="board-list"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 5. 친구 구함 게시판 -->
-  <section id="screen-friends" hidden>
-    <div class="toolbar">
-      <button class="ghost" id="f-back">← 뒤로</button>
-      <span class="ttl" id="f-title">친구 구함 게시판</span>
+      <button class="ghost" id="b-back">← 뒤로</button>
+      <span class="ttl" id="b-title"></span>
       <span class="spacer"></span>
-      <button class="ghost" id="friends-inbox">요청함</button>
+      <button class="ghost" id="b-inbox">요청함</button>
     </div>
     <div class="scroll">
-      <p class="board-note">친구를 구하는 글을 자유롭게 올려 보세요. 마음에 드는 글에는 채팅 신청을 보낼 수 있어요. 개인정보는 적지 마세요. 글은 3일 뒤 자동으로 삭제돼요.</p>
-
-      <div id="f-age-pick" class="age-pick" hidden>
+      <p class="board-note" id="b-note"></p>
+      <div id="b-age-pick" class="age-pick" hidden>
         <p>연령대를 선택하면 같은 연령대의 글만 보여요.</p>
-        <div class="seg" id="f-age-seg">
+        <div class="seg" id="b-age-seg">
           <button type="button" class="chip" data-age="minor">미성년자</button>
           <button type="button" class="chip" data-age="adult">성인</button>
         </div>
       </div>
-
-      <div id="f-main" hidden>
+      <div id="b-main" hidden>
         <div class="board-bar">
-          <select id="f-filter">
-            <option value="">전체 최애</option>
-            <option>성호</option><option>리우</option><option>명재현</option>
-            <option>태산</option><option>이한</option><option>운학</option>
-          </select>
-          <button class="ghost" id="f-refresh">새로고침</button>
-          <button class="ghost" id="f-toggle">글쓰기</button>
+          <select id="b-filter"></select>
+          <button class="ghost" id="b-refresh">새로고침</button>
+          <button class="ghost" id="b-toggle">글쓰기</button>
         </div>
-
-        <form id="f-write" hidden autocomplete="off">
-          <div class="f"><span>내 최애 (선택)</span><div class="grid" id="f-chips"></div></div>
+        <form id="b-write" hidden autocomplete="off" style="border:1px solid var(--line);background:#fff;padding:12px;margin-bottom:14px">
+          <label class="f" id="b-time-wrap"><span>튕긴 시각 (10분 단위로 분류돼요)</span>
+            <input type="time" id="b-time">
+          </label>
+          <div class="f"><span>내 최애 (선택)</span><div class="grid" id="b-chips"></div></div>
           <label class="f"><span>내용</span>
-            <textarea id="f-text" maxlength="300" placeholder="예) 보넥도 입덕한 지 얼마 안 됐어요. 같이 수다 떨 친구 구해요!" required></textarea>
-            <div id="f-count">0/300</div>
+            <textarea id="b-text" required></textarea>
+            <div id="b-count" style="font-size:12px;color:var(--sub);text-align:right"></div>
           </label>
           <button class="primary" type="submit">올리기</button>
         </form>
-
-        <div id="f-list"></div>
+        <div id="b-list"></div>
       </div>
     </div>
   </section>
 
-  <!-- 6. 요청함 -->
+  <!-- 5. 요청함 -->
   <section id="screen-inbox" hidden>
     <div class="toolbar">
       <button class="ghost" id="i-back">← 뒤로</button>
@@ -340,11 +354,71 @@
       <div id="inbox-list"></div>
     </div>
   </section>
+
+  <!-- 6. 그룹 채팅 -->
+  <section id="screen-rooms" hidden>
+    <div class="toolbar">
+      <button class="ghost" id="r-back">← 뒤로</button>
+      <span class="ttl" id="r-title">그룹 채팅</span>
+    </div>
+    <div class="scroll">
+      <p class="board-note">방 제목을 정해서 최대 4명이 함께 대화하는 방이에요. 같은 논페스 설정의 방만 보여요. 방을 만들 때 '같은 연령대만'을 켜면 그 연령대만 들어올 수 있어요. 방이 비면 자동으로 사라져요.</p>
+      <div id="r-age-pick" class="age-pick" hidden>
+        <p>연령대를 선택하면 같은 연령대의 방만 보여요.</p>
+        <div class="seg" id="r-age-seg">
+          <button type="button" class="chip" data-age="minor">미성년자</button>
+          <button type="button" class="chip" data-age="adult">성인</button>
+        </div>
+      </div>
+      <div id="r-main" hidden>
+        <div class="board-bar">
+          <span class="hint" id="r-flag" style="flex:1;align-self:center;margin:0"></span>
+          <button class="ghost" id="r-refresh">새로고침</button>
+          <button class="ghost" id="r-toggle">방 만들기</button>
+        </div>
+        <form id="r-write" hidden autocomplete="off" style="border:1px solid var(--line);background:#fff;padding:12px;margin-bottom:14px">
+          <label class="f"><span>방 제목</span>
+            <input id="r-name" maxlength="30" placeholder="예) 성호 얘기해요" required>
+          </label>
+          <div class="f"><span>최대 인원</span>
+            <div class="seg3" id="r-max">
+              <button type="button" class="chip" data-n="2">2명</button>
+              <button type="button" class="chip" data-n="3">3명</button>
+              <button type="button" class="chip on" data-n="4">4명</button>
+            </div>
+          </div>
+          <button type="button" class="chip" id="r-same" style="width:100%;margin-bottom:16px">같은 연령대만 입장</button>
+          <button class="primary" type="submit">만들고 입장</button>
+        </form>
+        <div id="r-list"></div>
+      </div>
+    </div>
+  </section>
 </div>
+
 <div id="invite" hidden>
-  <span>친구가 채팅방에서 기다리고 있어요</span>
+  <span id="invite-text">상대가 채팅방에서 기다리고 있어요</span>
   <button class="ghost" id="invite-go">들어가기</button>
   <button class="ghost" id="invite-x">닫기</button>
+  <button class="ghost danger" id="invite-block">차단</button>
+</div>
+
+<div id="consent" hidden>
+  <div class="box">
+    <h2>이용 전에 확인해 주세요</h2>
+    <ul>
+      <li>특정인에 대한 비방·욕설·혐오·성적인 발언을 하지 않아요.</li>
+      <li>이름·연락처·SNS 아이디·학교 같은 개인정보를 묻거나 알리지 않아요.</li>
+      <li>미성년자에게 부적절하게 접근하거나 만남을 유도하지 않아요.</li>
+      <li>괴롭힘, 스토킹, 다른 사람 사칭을 하지 않아요.</li>
+      <li>신고가 쌓이면 이용이 제한될 수 있어요.</li>
+    </ul>
+    <label><input type="checkbox" class="cc"> 위 내용을 확인했고, 지키겠습니다.</label>
+    <label><input type="checkbox" class="cc"> 비방·불쾌한 대화로 신고되면 이용이 제한되는 것에 동의해요.</label>
+    <label><input type="checkbox" class="cc"> 만 14세 이상이에요.</label>
+    <div class="gap"></div>
+    <button class="primary" id="consent-ok" disabled>동의하고 시작하기</button>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -352,58 +426,86 @@
 <script>
 const MEMBERS = ["성호", "리우", "명재현", "태산", "이한", "운학"];
 const MAX = 3;
+const CONSENT = "v1";
 const $ = (id) => document.getElementById(id);
 const AGE_LABEL = { minor: "미성년자", adult: "성인" };
+const pad = (n) => String(n).padStart(2, "0");
+const hm = (ts) => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function dayLabel(ts) {
+  const d = new Date(ts), t = new Date();
+  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(t) - day(d)) / 86400000);
+  return diff === 0 ? "오늘" : diff === 1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`;
+}
+function slotLabel(ts) { return `${dayLabel(ts)} ${hm(ts)} ~ ${hm(ts + 9 * 60000)}`; }
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 
-// ---- 저장 (실패해도 동작하도록 try/catch) ----
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
 };
 
 // ---- 상태 ----
 const selected = new Set();
 let age = store.get("age", null);
 let sameAge = store.get("sameAge", false);
-let lastDrop = store.get("lastDrop", null); // 마지막으로 튕긴 시각(ms)
-let myTokens = store.get("myPosts", {}); // 내가 쓴 글 id -> 삭제 토큰
-let inChat = false;
-let partnerGone = false;
-let friendMode = false; // 친구 채팅 중인지
-let boardReturn = "select";
+let nonfes = store.get("nonfes", false);
+let mode = store.get("mode", 1);
+let lastDrop = store.get("lastDrop", null);
+let room = null;          // 현재 방 정보
+let seen = new Set();     // 이미 표시한 메시지 번호 (중복 방지)
+let closed = false;       // 1:1 상대가 떠난 상태
+let searching = null;     // 찾는 중이면 join 내용 (재접속 때 다시 보냄)
+let waitingPair = false;
+let screenBefore = "select";
 
-// ---- 화면 전환 / 토스트 ----
+// ---- 화면 / 토스트 ----
 const screens = {
-  select: $("screen-select"), wait: $("screen-wait"),
-  chat: $("screen-chat"), board: $("screen-board"),
-  friends: $("screen-friends"), inbox: $("screen-inbox"),
+  select: $("screen-select"), wait: $("screen-wait"), chat: $("screen-chat"),
+  board: $("screen-board"), inbox: $("screen-inbox"), rooms: $("screen-rooms"),
 };
+let current = "select";
 function show(name) {
-  for (const [k, el] of Object.entries(screens)) el.hidden = k !== name;
+  current = name;
+  for (const [k, e] of Object.entries(screens)) e.hidden = k !== name;
+  if (name === "select") refreshRejoin();
 }
 let toastTimer;
 function toast(text) {
-  const el = $("toast");
-  el.textContent = text;
-  el.classList.add("show");
+  const e = $("toast");
+  e.textContent = text;
+  e.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+  toastTimer = setTimeout(() => e.classList.remove("show"), 2600);
 }
-function markDrop() {
-  lastDrop = Date.now();
-  store.set("lastDrop", lastDrop);
-}
+function markDrop() { lastDrop = Date.now(); store.set("lastDrop", lastDrop); }
+
+// ---- 동의 ----
+const cbs = [...document.querySelectorAll(".cc")];
+let consented = store.get("consent", null) === CONSENT;
+function updateConsent() { $("consent-ok").disabled = !cbs.every((c) => c.checked); }
+cbs.forEach((c) => c.addEventListener("change", updateConsent));
+$("consent-ok").addEventListener("click", () => {
+  consented = true;
+  store.set("consent", CONSENT);
+  $("consent").hidden = true;
+  socket.emit("consent", CONSENT);
+});
+if (!consented) $("consent").hidden = false;
 
 // ---- 최애 칩 ----
 function makeChips(container, set, onChange, opts = {}) {
   container.textContent = "";
-  const render = () =>
-    container.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", set.has(c.dataset.v)));
+  const render = () => container.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", set.has(c.dataset.v)));
   const add = (label, cls) => {
-    const b = document.createElement("button");
+    const b = el("button", "chip" + (cls ? " " + cls : ""), label);
     b.type = "button";
-    b.className = "chip" + (cls ? " " + cls : "");
-    b.textContent = label;
     b.dataset.v = label;
     b.addEventListener("click", () => {
       if (label === "All") {
@@ -429,27 +531,24 @@ makeChips($("chips"), selected, () => {
   $("sel-count").textContent = selected.has("All") ? "All" : `선택 ${selected.size}/${MAX}`;
 }, { all: true });
 
-// ---- 연령대 ----
-function renderAge() {
+// ---- 연령대 / 논페스 / 방식 ----
+function renderOpts() {
   document.querySelectorAll("#age-seg .chip").forEach((c) => c.classList.toggle("on", c.dataset.age === age));
+  document.querySelectorAll("#mode-seg .chip").forEach((c) => c.classList.toggle("on", Number(c.dataset.mode) === mode));
   $("same-age").classList.toggle("on", sameAge);
+  $("nonfes").classList.toggle("on", nonfes);
 }
-document.querySelectorAll("#age-seg .chip").forEach((c) =>
-  c.addEventListener("click", () => {
-    age = age === c.dataset.age ? null : c.dataset.age;
-    store.set("age", age);
-    renderAge();
-  })
-);
-$("same-age").addEventListener("click", () => {
-  sameAge = !sameAge;
-  store.set("sameAge", sameAge);
-  renderAge();
-});
-renderAge();
+document.querySelectorAll("#age-seg .chip").forEach((c) => c.addEventListener("click", () => {
+  age = age === c.dataset.age ? null : c.dataset.age; store.set("age", age); renderOpts();
+}));
+document.querySelectorAll("#mode-seg .chip").forEach((c) => c.addEventListener("click", () => {
+  mode = Number(c.dataset.mode); store.set("mode", mode); renderOpts();
+}));
+$("same-age").addEventListener("click", () => { sameAge = !sameAge; store.set("sameAge", sameAge); renderOpts(); });
+$("nonfes").addEventListener("click", () => { nonfes = !nonfes; store.set("nonfes", nonfes); renderOpts(); });
+renderOpts();
 
 // ---- 소켓 ----
-// 익명 ID: 이 브라우저를 구분하는 비밀 값 (내 글, 요청함이 이걸로 연결돼요)
 function newCid() {
   const a = new Uint8Array(16);
   crypto.getRandomValues(a);
@@ -458,512 +557,331 @@ function newCid() {
 let cid = store.get("cid", null);
 if (!cid || !/^[a-f0-9]{32}$/.test(cid)) { cid = newCid(); store.set("cid", cid); }
 
-const socket = io({ transports: ["websocket"], auth: { cid } });
+const socket = io({ transports: ["websocket"], auth: { cid }, reconnectionDelayMax: 4000 });
 let online = 0;
-function setOnline() { $("online-box").textContent = `접속 중 · ${online.toLocaleString("ko-KR")}명`; }
+let linkDown = false;
+function setOnline() { $("online-box").textContent = linkDown ? "다시 연결 중…" : `접속 중 · ${online.toLocaleString("ko-KR")}명`; }
 
-socket.on("connect", setOnline);
-socket.on("disconnect", () => {
-  $("online-box").textContent = "연결 끊김";
-  if (inChat || !screens.wait.hidden) {
-    markDrop();
-    toast("연결이 끊겼어요. 사람 찾기 게시판에서 상대를 찾아볼 수 있어요");
-    show("select");
-  }
-  inChat = false;
+socket.on("connect", () => {
+  linkDown = false;
+  setOnline();
+  if (consented) socket.emit("consent", CONSENT);
+  const rid = room ? room.id : store.get("roomId", null);
+  if (rid) socket.emit("resume", { roomId: rid });
+  else if (searching) socket.emit("join", searching);
+  loadInbox();
+  refreshRejoin();
+  updateInput();
 });
-socket.on("connect_error", () => { $("online-box").textContent = "연결 오류"; });
+socket.on("disconnect", () => {
+  linkDown = true;
+  setOnline();
+  updateInput();
+  if (room) setRoomState("연결이 끊겼어요. 다시 연결하는 중이에요…", true);
+});
+socket.on("connect_error", () => { linkDown = true; setOnline(); });
 socket.on("online", (n) => { online = n; if (socket.connected) setOnline(); });
-socket.on("banned", () => { show("select"); toast("신고가 누적되어 잠시 이용이 제한됐어요"); });
-socket.on("need_age", () => { show("select"); toast("연령대를 선택해 주세요"); });
+socket.on("banned", () => { room = null; searching = null; store.del("roomId"); show("select"); toast("신고가 누적되어 잠시 이용이 제한됐어요"); });
+socket.on("need_age", () => { searching = null; show("select"); toast("연령대를 선택해 주세요"); });
+socket.on("need_consent", () => { $("consent").hidden = false; });
+// 앱을 다시 열었을 때 바로 재연결
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !socket.connected) socket.connect(); });
+window.addEventListener("online", () => { if (!socket.connected) socket.connect(); });
 
+// ---- 찾는 중 ----
 let waitStart = 0;
 function showWaiting(text, sub) {
   $("wait-text").textContent = text;
   $("wait-sub").textContent = sub;
   show("wait");
 }
-socket.on("waiting", ({ any, friend }) => {
-  if (friend) {
-    waitStart = 0;
-    return showWaiting("친구가 들어오기를 기다리는 중이에요", "친구가 들어오면 바로 연결돼요");
-  }
-  showWaiting(
-    "상대를 찾는 중이에요",
-    any ? "곧 누군가와 연결돼요" : "최애가 겹치는 팬을 먼저 찾고 있어요. 잠시 후에도 없으면 다른 최애의 팬과 연결해요."
-  );
+socket.on("waiting", (w) => {
+  if (w.pair) { waitStart = 0; return showWaiting("상대가 들어오기를 기다리는 중이에요", "상대가 들어오면 바로 연결돼요 (2분간 기다려요)"); }
+  if (w.group) return showWaiting(`3명이 모이는 중이에요 (${w.have}/${w.need})`, "팬 3명이 모이면 바로 시작돼요");
+  showWaiting("상대를 찾는 중이에요", w.any ? "곧 누군가와 연결돼요" : "최애가 겹치는 팬을 먼저 찾고 있어요. 잠시 후에도 없으면 다른 최애의 팬과 연결해요.");
 });
+socket.on("pair:expired", () => { if (current === "wait") { show("select"); toast("상대가 오지 않았어요. 나중에 다시 시도해 보세요"); } });
 
-function enterChat({ common, friend }) {
-  friendMode = !!friend;
-  clearMessages();
-  inChat = true;
-  partnerGone = false;
-  setInputEnabled(true);
-  $("invite").hidden = true;
-  $("next").hidden = friendMode;
-  $("next").textContent = "다음 상대";
-  show("chat");
-  addSys(
-    friend
-      ? "친구 채팅이 시작됐어요. 인사해 보세요!"
-      : common.length
-      ? `최애가 겹치는 상대와 연결됐어요 (${common.join(", ")}). 인사해 보세요!`
-      : "랜덤으로 연결됐어요. 인사해 보세요!"
-  );
-  addSys("개인정보는 공유하지 마세요.");
-  $("input").focus();
-}
-socket.on("matched", (info) => {
-  // 너무 금방 연결돼도 "찾는 중"이 잠깐은 보이도록 최소 1.2초 유지
-  const left = waitStart ? 1200 - (Date.now() - waitStart) : 0;
-  waitStart = 0;
-  if (left > 0 && !screens.wait.hidden) setTimeout(() => { if (!screens.wait.hidden) enterChat(info); }, left);
-  else enterChat(info);
-});
-socket.on("msg", ({ text }) => addMsg(text, "them"));
-socket.on("slow_down", () => toast("너무 빨라요. 조금만 천천히 보내 주세요"));
-socket.on("partner_left", () => {
-  partnerGone = true;
-  markDrop();
-  setInputEnabled(false);
-  addSys("상대가 나갔어요. 연결이 끊긴 거라면 게시판에서 찾아볼 수 있어요.");
-  $("next").textContent = "새 상대 찾기";
-});
-
-// ---- 채팅 UI ----
+// ---- 채팅 ----
 const msgsEl = $("messages");
-function clearMessages() { msgsEl.textContent = ""; }
-function addMsg(text, who) {
-  const d = document.createElement("div");
-  d.className = "msg " + who;
-  d.textContent = text; // textContent 로 넣어서 XSS 방지
+function addMsg(text, who, label) {
+  const d = el("div", "msg " + who);
+  if (label) d.appendChild(el("span", "who", label));
+  d.appendChild(document.createTextNode(text)); // textContent 계열로만 넣어 XSS 방지
   msgsEl.appendChild(d);
   msgsEl.scrollTop = msgsEl.scrollHeight;
 }
-function addSys(text) { addMsg(text, "sys"); }
-function setInputEnabled(on) { $("input").disabled = !on; $("sendBtn").disabled = !on; }
+const addSys = (t) => addMsg(t, "sys");
+function updateInput() {
+  const on = !!room && !closed && socket.connected;
+  $("input").disabled = !on;
+  $("sendBtn").disabled = !on;
+}
+function setRoomState(text, warn) {
+  $("rb-state").textContent = text || "";
+  $("rb-state").className = warn ? "warn" : "";
+}
+function renderRoomBar() {
+  if (!room) return;
+  const isGroup = room.kind === "group" || room.kind === "open";
+  $("roombar").hidden = !isGroup;
+  $("rb-title").textContent = `${room.title || "랜덤 그룹"} · ${room.members.length}/${room.max}명 · 나는 참가자 ${room.you}`;
+  const off = room.members.filter((m) => !m.online && m.label !== room.you);
+  if (socket.connected) setRoomState(off.length ? `참가자 ${off.map((m) => m.label).join(", ")} 연결이 불안정해요` : "", !!off.length);
+  else if (!isGroup) $("roombar").hidden = false;
+}
+function setToolbar() {
+  const k = room ? room.kind : "";
+  $("next").hidden = !(k === "random" || k === "group") || closed && k === "group";
+  $("next").textContent = closed ? "새 상대 찾기" : "다음 상대";
+  $("rejoin2").hidden = !(closed && (k === "random" || k === "friend"));
+  $("report").hidden = closed;
+}
+socket.on("room:enter", (info) => {
+  const same = info.resume && room && room.id === info.id;
+  room = { id: info.id, kind: info.kind, title: info.title, max: info.max, you: info.you, members: info.members };
+  store.set("roomId", info.id);
+  searching = null;
+  closed = false;
+  $("invite").hidden = true;
+  const enter = () => {
+    if (!same) {
+      msgsEl.textContent = "";
+      seen = new Set();
+      if (info.resume) addSys("다시 연결됐어요. 연결이 끊겨 있던 동안의 이전 대화는 볼 수 없어요.");
+      else if (info.kind === "group") addSys("랜덤 그룹이 만들어졌어요. 인사해 보세요! (참가자는 번호로 보여요)");
+      else if (info.kind === "open") addSys(`「${info.title}」 방이에요. 인사해 보세요!`);
+      else if (info.kind === "friend") addSys("채팅이 시작됐어요. 인사해 보세요!");
+      else addSys(info.common && info.common.length ? `최애가 겹치는 상대와 연결됐어요 (${info.common.join(", ")}). 인사해 보세요!` : "랜덤으로 연결됐어요. 인사해 보세요!");
+      if (!info.resume) addSys("개인정보는 공유하지 마세요.");
+    } else addSys("다시 연결됐어요.");
+    (info.missed || []).forEach(showMsg);
+    show("chat");
+    setToolbar(); renderRoomBar(); updateInput();
+    if (!info.resume) $("input").focus();
+  };
+  // 너무 금방 연결돼도 "찾는 중"이 잠깐은 보이도록 최소 1.2초
+  const left = waitStart && !info.resume ? 1200 - (Date.now() - waitStart) : 0;
+  waitStart = 0;
+  if (left > 0 && current === "wait") setTimeout(() => { if (room && room.id === info.id) enter(); }, left);
+  else enter();
+});
+socket.on("room:update", ({ members }) => { if (room) { room.members = members; renderRoomBar(); } });
+socket.on("room:joined", ({ label }) => addSys(`참가자 ${label} 님이 들어왔어요`));
+socket.on("room:left", ({ label, dropped }) => addSys(dropped ? `참가자 ${label} 님의 연결이 끊겼어요 (나간 게 아닐 수 있어요)` : `참가자 ${label} 님이 나갔어요`));
+socket.on("room:closed", ({ dropped }) => {
+  closed = true;
+  store.del("roomId");
+  markDrop();
+  addSys(dropped
+    ? "상대방의 연결이 끊겼어요. 상대가 나간 게 아닐 수 있어요. 아래 '다시 이어가기'나 게시판을 이용해 보세요."
+    : "상대가 나갔어요. 연결이 끊긴 거라면 '다시 이어가기'나 게시판을 이용해 보세요.");
+  setToolbar(); renderRoomBar(); updateInput();
+  if (room) $("roombar").hidden = true;
+});
+socket.on("room:gone", () => {
+  store.del("roomId");
+  if (room) {
+    closed = true;
+    addSys("연결이 오래 끊겨 있어서 대화가 종료됐어요.");
+    setToolbar(); updateInput(); $("roombar").hidden = true;
+  }
+  room = room; // 화면은 유지 (마지막 내용 확인용)
+});
+function showMsg(m) {
+  if (seen.has(m.seq)) return;
+  seen.add(m.seq);
+  const group = room && (room.kind === "group" || room.kind === "open");
+  addMsg(m.text, "them", group ? `참가자 ${m.from}` : null);
+}
+socket.on("room:msg", (m, ack) => { if (typeof ack === "function") ack(); showMsg(m); });
+socket.on("slow_down", () => toast("너무 빨라요. 조금만 천천히 보내 주세요"));
 
 $("send").addEventListener("submit", (e) => {
   e.preventDefault();
   const v = $("input").value.trim();
-  if (!v || partnerGone) return;
+  if (!v || !room || closed || !socket.connected) return;
   socket.emit("msg", v);
   addMsg(v, "me");
   $("input").value = "";
 });
 
-function joinPayload() { return { tags: [...selected], age, sameAge }; }
+function leaveRoomState() { room = null; closed = false; searching = null; store.del("roomId"); }
 function search() {
   if (!age) return toast("연령대를 선택해 주세요");
-  inChat = false;
+  if (!consented) return ($("consent").hidden = false);
+  if (room) socket.emit("leave");
+  leaveRoomState();
   waitStart = Date.now();
-  showWaiting("상대를 찾는 중이에요", selected.size && !selected.has("All") ? "최애가 겹치는 팬을 먼저 찾고 있어요" : "곧 누군가와 연결돼요");
-  socket.emit("join", joinPayload());
+  searching = { tags: [...selected], age, sameAge, nonfes, mode };
+  showWaiting(mode === 3 ? "3명이 모이는 중이에요 (1/3)" : "상대를 찾는 중이에요",
+    mode === 3 ? "팬 3명이 모이면 바로 시작돼요" : (selected.size && !selected.has("All") ? "최애가 겹치는 팬을 먼저 찾고 있어요" : "곧 누군가와 연결돼요"));
+  socket.emit("join", searching);
 }
 $("start").addEventListener("click", search);
 $("next").addEventListener("click", search);
-$("cancel").addEventListener("click", () => { socket.emit("leave"); show("select"); });
-$("exit").addEventListener("click", () => { inChat = false; socket.emit("leave"); show("select"); });
+$("cancel").addEventListener("click", () => { searching = null; waitStart = 0; socket.emit("leave"); show("select"); });
+$("exit").addEventListener("click", () => { socket.emit("leave"); leaveRoomState(); show("select"); });
 $("report").addEventListener("click", () => {
-  if (partnerGone) return toast("이미 나간 상대예요");
-  if (!confirm("이 상대를 신고하고 다음 상대를 찾을까요?")) return;
-  socket.emit("report");
-  toast("신고했어요");
-  if (friendMode) { inChat = false; socket.emit("leave"); show("select"); }
-  else search();
-});
-
-// =====================================================
-//  사람 찾기 게시판
-// =====================================================
-const pad = (n) => String(n).padStart(2, "0");
-const hm = (ts) => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-function dayLabel(ts) {
-  const d = new Date(ts), t = new Date();
-  const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diff = Math.round((day(t) - day(d)) / 86400000);
-  return diff === 0 ? "오늘" : diff === 1 ? "어제" : `${d.getMonth() + 1}/${d.getDate()}`;
-}
-function slotLabel(ts) { return `${dayLabel(ts)} ${hm(ts)} ~ ${hm(ts + 9 * 60000)}`; }
-
-let boardPosts = [];
-const openThreads = new Set();
-const writeTags = new Set();
-
-function openBoard(from) {
-  boardReturn = from;
-  show("board");
-  if (!age) {
-    $("age-pick").hidden = false;
-    $("board-main").hidden = true;
-    $("board-title").textContent = "사람 찾기 게시판";
-    return;
+  if (!room || closed) return;
+  if (room.members.length > 2 || room.kind === "group" || room.kind === "open") {
+    const n = prompt("신고할 참가자 번호를 입력해 주세요");
+    if (!n || !/^\d+$/.test(n.trim())) return;
+    socket.emit("report", { label: Number(n) });
+    return toast("신고했어요");
   }
-  $("age-pick").hidden = true;
-  $("board-main").hidden = false;
-  $("board-title").textContent = `사람 찾기 게시판 · ${AGE_LABEL[age]}`;
-  loadBoard();
-}
-$("open-board").addEventListener("click", () => openBoard("select"));
-$("chat-board").addEventListener("click", () => openBoard("chat"));
-$("board-back").addEventListener("click", () => {
-  if (boardReturn === "chat" && inChat) show("chat");
-  else show("select");
+  if (!confirm("이 상대를 신고할까요?")) return;
+  socket.emit("report", {});
+  toast("신고했어요");
+  if (room.kind === "random") search(); else { socket.emit("leave"); leaveRoomState(); show("select"); }
 });
-document.querySelectorAll("#board-age-seg .chip").forEach((c) =>
-  c.addEventListener("click", () => {
-    age = c.dataset.age;
-    store.set("age", age);
-    renderAge();
-    openBoard(boardReturn);
-  })
-);
 
-function loadBoard(silent) {
+// ---- 직전 상대와 다시 이어가기 ----
+function refreshRejoin() {
+  if (!socket.connected || !consented) return;
+  socket.emit("rejoin:info", {}, (r) => { $("rejoin").hidden = !(r && r.available); });
+}
+function startPair(requestId) {
+  if (room) socket.emit("leave");
+  leaveRoomState();
+  waitStart = 0;
+  socket.emit("pair:start", requestId ? { requestId } : {}, (res) => {
+    if (res && res.error) { toast(res.error); show("select"); }
+  });
+}
+$("rejoin").addEventListener("click", () => startPair());
+$("rejoin2").addEventListener("click", () => startPair());
+
+// ---- 초대 배너 ----
+let inviteReq = null;
+socket.on("pair:invite", ({ kind, requestId }) => {
+  inviteReq = requestId || null;
+  $("invite-text").textContent = kind === "friend" ? "채팅 상대가 방에서 기다리고 있어요" : "직전에 채팅한 상대가 다시 이어가고 싶어 해요";
+  $("invite").hidden = false;
+  loadInbox();
+});
+$("invite-x").addEventListener("click", () => { $("invite").hidden = true; });
+$("invite-go").addEventListener("click", () => { $("invite").hidden = true; startPair(inviteReq); });
+$("invite-block").addEventListener("click", () => {
+  socket.emit("block", inviteReq ? { requestId: inviteReq } : {}, (r) => toast(r && r.ok ? "차단했어요. 이 상대와는 다시 연결되지 않아요" : "차단하지 못했어요"));
+  $("invite").hidden = true;
+});
+
+// =====================================================
+//  게시판 (사람 찾기 / 친구 구함 공용)
+// =====================================================
+const BCONF = {
+  board: {
+    title: "사람 찾기 게시판", src: "lost", lost: true, maxText: 200,
+    note: "연결이 끊겨서 놓친 상대를 찾는 곳이에요. 찾았다면 '채팅 신청'으로 다시 대화할 수 있어요. 개인정보는 적지 마세요. 글은 24시간 뒤 자동으로 삭제돼요.",
+    ph: "예) 성호 얘기하다가 끊겼어요. 혹시 저랑 얘기하던 분이면 댓글 남겨 주세요!",
+  },
+  friend: {
+    title: "친구 구함 게시판", src: "friend", lost: false, maxText: 300,
+    note: "친구를 구하는 글을 자유롭게 올려 보세요. 마음에 드는 글에는 채팅 신청을 보낼 수 있어요. 개인정보는 적지 마세요. 글은 3일 뒤 자동으로 삭제돼요.",
+    ph: "예) 보넥도 입덕한 지 얼마 안 됐어요. 같이 수다 떨 친구 구해요!",
+  },
+};
+let bk = "board";           // 지금 열린 게시판
+const cache = {};          // "board:adult" -> {ver, posts}
+const bOpen = new Set();
+const bTags = new Set();
+let bReqOpen = null;
+let boardReturn = "select";
+const key = () => bk + ":" + age;
+
+function openBoard(kind, from) {
+  bk = kind;
+  boardReturn = from;
+  const C = BCONF[kind];
+  show("board");
+  $("b-note").textContent = C.note;
+  $("b-text").maxLength = C.maxText;
+  $("b-text").placeholder = C.ph;
+  $("b-time-wrap").hidden = !C.lost;
+  $("b-write").hidden = true;
+  if (!age) { $("b-age-pick").hidden = false; $("b-main").hidden = true; $("b-title").textContent = C.title; return; }
+  $("b-age-pick").hidden = true;
+  $("b-main").hidden = false;
+  $("b-title").textContent = `${C.title} · ${AGE_LABEL[age]}`;
+  $("b-count").textContent = `0/${C.maxText}`;
+  loadBoard(false, true);
+}
+$("open-board").addEventListener("click", () => openBoard("board", "select"));
+$("open-friends").addEventListener("click", () => openBoard("friend", "select"));
+$("chat-board").addEventListener("click", () => openBoard("board", "chat"));
+$("b-back").addEventListener("click", () => (boardReturn === "chat" && room ? show("chat") : show("select")));
+$("b-inbox").addEventListener("click", () => openInbox("board"));
+document.querySelectorAll("#b-age-seg .chip").forEach((c) => c.addEventListener("click", () => {
+  age = c.dataset.age; store.set("age", age); renderOpts(); openBoard(bk, boardReturn);
+}));
+
+function loadBoard(silent, useCache) {
   if (!age) return;
-  socket.emit("board:list", { age }, (res) => {
+  const k = key();
+  const c = cache[k];
+  if (useCache && c) renderBoard();
+  // 안 바뀌었으면 서버가 아주 작은 응답만 보내요 (전송량 절약)
+  socket.emit(bk + ":list", { age, ver: useCache || silent ? c && c.ver : undefined }, (res) => {
     if (!res || res.error) return silent || toast((res && res.error) || "불러오지 못했어요");
-    boardPosts = res.posts;
+    if (!res.unchanged) cache[k] = { ver: res.ver, posts: res.posts };
     renderBoard();
   });
 }
-$("refresh").addEventListener("click", () => loadBoard());
+$("b-refresh").addEventListener("click", () => loadBoard());
+$("b-filter").addEventListener("change", renderBoard);
 setInterval(() => {
-  if (screens.board.hidden || !age) return;
+  if (document.hidden || !socket.connected || !age) return;
   const a = document.activeElement;
-  if (a && $("board-list").contains(a)) return; // 댓글 쓰는 중이면 새로고침 건너뜀
-  loadBoard(true);
-}, 10000);
+  if (current === "board" && !(a && $("b-list").contains(a))) loadBoard(true);
+  if (current === "rooms" && !(a && $("r-list").contains(a))) loadRooms(true);
+}, 30000);
 
-$("slot-filter").addEventListener("change", renderBoard);
-
-function renderSlotFilter() {
-  const sel = $("slot-filter");
+function renderFilter(posts) {
+  const sel = $("b-filter");
   const prev = sel.value;
-  const slots = new Map();
-  boardPosts.forEach((p) => slots.set(p.slotTs, (slots.get(p.slotTs) || 0) + 1));
   sel.textContent = "";
-  const all = document.createElement("option");
-  all.value = ""; all.textContent = "전체 시간";
-  sel.appendChild(all);
-  [...slots.keys()].sort((a, b) => b - a).forEach((ts) => {
-    const o = document.createElement("option");
-    o.value = String(ts);
-    o.textContent = `${slotLabel(ts)} (${slots.get(ts)})`;
-    sel.appendChild(o);
-  });
-  sel.value = slots.has(Number(prev)) ? prev : "";
-}
-
-function renderBoard() {
-  renderSlotFilter();
-  const box = $("board-list");
-  box.textContent = "";
-  const filter = $("slot-filter").value;
-  const list = filter ? boardPosts.filter((p) => String(p.slotTs) === filter) : boardPosts;
-  if (!list.length) {
-    const e = document.createElement("div");
-    e.className = "empty";
-    e.textContent = "아직 글이 없어요. 첫 글을 남겨 보세요!";
-    box.appendChild(e);
-    return;
+  if (BCONF[bk].lost) {
+    const slots = new Map();
+    posts.forEach((p) => slots.set(p.slotTs, (slots.get(p.slotTs) || 0) + 1));
+    sel.appendChild(Object.assign(el("option"), { value: "", textContent: "전체 시간" }));
+    [...slots.keys()].sort((a, b) => b - a).forEach((ts) =>
+      sel.appendChild(Object.assign(el("option"), { value: String(ts), textContent: `${slotLabel(ts)} (${slots.get(ts)})` })));
+    sel.value = slots.has(Number(prev)) ? prev : "";
+  } else {
+    sel.appendChild(Object.assign(el("option"), { value: "", textContent: "전체 최애" }));
+    MEMBERS.forEach((m) => sel.appendChild(Object.assign(el("option"), { value: m, textContent: m })));
+    sel.value = MEMBERS.includes(prev) ? prev : "";
   }
+}
+function renderBoard() {
+  const c = cache[key()];
+  const posts = c ? c.posts : [];
+  renderFilter(posts);
+  const box = $("b-list");
+  box.textContent = "";
+  const f = $("b-filter").value;
+  const lost = BCONF[bk].lost;
+  const list = !f ? posts : lost ? posts.filter((p) => String(p.slotTs) === f) : posts.filter((p) => p.tags.includes(f));
+  if (!list.length) return box.appendChild(el("div", "empty", "아직 글이 없어요. 첫 글을 남겨 보세요!"));
   let curSlot = null;
   list.forEach((p) => {
-    if (p.slotTs !== curSlot) {
+    if (lost && p.slotTs !== curSlot) {
       curSlot = p.slotTs;
-      const h = document.createElement("div");
-      h.className = "slot-head";
-      const n = list.filter((x) => x.slotTs === curSlot).length;
-      h.innerHTML = "<span></span><span></span>";
-      h.children[0].textContent = slotLabel(curSlot);
-      h.children[1].textContent = `${n}개`;
+      const h = el("div", "slot-head");
+      h.append(el("span", "", slotLabel(curSlot)), el("span", "", `${list.filter((x) => x.slotTs === curSlot).length}개`));
       box.appendChild(h);
     }
     box.appendChild(renderPost(p));
   });
 }
-
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-function renderPost(p) {
-  const card = el("div", "post");
-  const meta = el("div", "meta");
-  meta.appendChild(el("span", "tags", p.tags.length ? p.tags.join(" · ") : "최애 미표시"));
-  meta.appendChild(el("span", "", `${hm(p.at)} 작성`));
-  card.appendChild(meta);
-  card.appendChild(el("div", "text", p.text));
-
-  const mine = !!myTokens[p.id];
-  const actions = el("div", "actions");
-  const cBtn = el("button", "ghost sm", `댓글 ${p.comments.length}`);
-  actions.appendChild(cBtn);
-  const rBtn = el("button", "ghost sm danger", "신고");
-  actions.appendChild(rBtn);
-  if (mine) {
-    const dBtn = el("button", "ghost sm", "삭제");
-    dBtn.addEventListener("click", () => {
-      if (!confirm("이 글을 삭제할까요?")) return;
-      socket.emit("board:delete", { postId: p.id, token: myTokens[p.id] }, (res) => {
-        if (res && res.ok) { delete myTokens[p.id]; store.set("myPosts", myTokens); loadBoard(); }
-        else toast((res && res.error) || "삭제하지 못했어요");
-      });
-    });
-    actions.appendChild(dBtn);
-  }
-  card.appendChild(actions);
-
-  const thread = el("div", "comments");
-  thread.hidden = !openThreads.has(p.id);
-  p.comments.forEach((c) => {
-    const row = el("div", "cmt");
-    if (c.author) row.appendChild(el("span", "by", "글쓴이"));
-    row.appendChild(document.createTextNode(c.text));
-    row.appendChild(el("span", "t", hm(c.at)));
-    thread.appendChild(row);
-  });
-  const form = el("form", "cmt-form");
-  const inp = el("input");
-  inp.maxLength = 100;
-  inp.placeholder = "댓글 (개인정보는 적지 마세요)";
-  const send = el("button", "ghost sm", "등록");
-  send.type = "submit";
-  form.append(inp, send);
-  form.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const text = inp.value.trim();
-    if (!text) return;
-    socket.emit("board:comment", { postId: p.id, text, age, token: myTokens[p.id] }, (res) => {
-      if (res && res.ok) { inp.value = ""; openThreads.add(p.id); loadBoard(); }
-      else toast((res && res.error) || "등록하지 못했어요");
-    });
-  });
-  thread.appendChild(form);
-  card.appendChild(thread);
-
-  cBtn.addEventListener("click", () => {
-    thread.hidden = !thread.hidden;
-    if (thread.hidden) openThreads.delete(p.id); else openThreads.add(p.id);
-  });
-  rBtn.addEventListener("click", () => {
-    if (!confirm("이 글을 신고할까요?")) return;
-    socket.emit("board:report", { postId: p.id }, (res) => {
-      toast(res && res.ok ? "신고했어요" : "신고하지 못했어요");
-      loadBoard(true);
-    });
-  });
-  return card;
-}
-
-// ---- 글쓰기 ----
-$("toggle-write").addEventListener("click", () => {
-  const f = $("write");
-  f.hidden = !f.hidden;
-  if (!f.hidden) {
-    const base = lastDrop && Date.now() - lastDrop < 24 * 3600 * 1000 ? lastDrop : Date.now();
-    $("w-time").value = hm(base);
-    writeTags.clear();
-    selected.forEach((t) => t !== "All" && writeTags.add(t));
-    makeChips($("w-chips"), writeTags);
-    $("w-text").focus();
-  }
-});
-$("w-text").addEventListener("input", () => { $("w-count").textContent = `${$("w-text").value.length}/200`; });
-
-// "HH:MM" -> 가장 최근의 해당 시각(ms). 미래면 어제로 본다
-function timeToTs(val) {
-  const [h, m] = val.split(":").map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate() - 1);
-  return d.getTime();
-}
-$("write").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const payload = {
-    age,
-    droppedAt: timeToTs($("w-time").value),
-    tags: [...writeTags],
-    text: $("w-text").value.trim(),
-  };
-  socket.emit("board:post", payload, (res) => {
-    if (!res || !res.ok) return toast((res && res.error) || "올리지 못했어요");
-    myTokens[res.post.id] = res.token;
-    store.set("myPosts", myTokens);
-    $("w-text").value = "";
-    $("w-count").textContent = "0/200";
-    $("write").hidden = true;
-    $("slot-filter").value = "";
-    toast("글을 올렸어요");
-    loadBoard();
-  });
-});
-
-// =====================================================
-//  친구 구함 게시판 / 요청함
-// =====================================================
 const STATUS_LABEL = { pending: "대기 중", accepted: "수락됨", declined: "거절됨" };
-let fPosts = [];
-const fOpen = new Set();   // 댓글창이 열린 글
-const fTags = new Set();   // 글쓰기 최애
-let fReqOpen = null;       // 채팅 신청창이 열린 글
-let friendsReturn = "select";
-let inboxReturn = "select";
-let inbox = { received: [], sent: [] };
-let inboxTab = "received";
-
-// ---- 요청함 ----
-function updateBadges() {
-  const n = inbox.received.filter((r) => r.status === "pending").length;
-  const label = n ? `요청함 (${n})` : "요청함";
-  $("open-inbox").textContent = label;
-  $("friends-inbox").textContent = label;
-}
-function loadInbox() {
-  socket.emit("req:list", {}, (res) => {
-    if (!res || res.error) return;
-    inbox = res;
-    updateBadges();
-    if (!screens.inbox.hidden) renderInbox();
-  });
-}
-socket.on("connect", loadInbox);
-socket.on("req:new", () => { toast("새 채팅 신청이 왔어요. 요청함에서 확인하세요"); loadInbox(); });
-socket.on("req:update", ({ status }) => {
-  toast(status === "accepted" ? "채팅 신청이 수락됐어요! 요청함에서 채팅을 시작하세요" : "채팅 신청이 거절됐어요");
-  loadInbox();
-});
-
-// 친구가 먼저 들어가 기다리면 초대 배너
-let inviteReq = null;
-socket.on("dm:invite", ({ requestId }) => { inviteReq = requestId; $("invite").hidden = false; loadInbox(); });
-$("invite-x").addEventListener("click", () => { $("invite").hidden = true; });
-$("invite-go").addEventListener("click", () => { $("invite").hidden = true; openDm(inviteReq); });
-function openDm(requestId) {
-  inChat = false;
-  socket.emit("dm:open", { requestId }, (res) => { if (res && res.error) toast(res.error); });
-}
-
-function openInbox(from) {
-  inboxReturn = from;
-  show("inbox");
-  loadInbox();
-  renderInbox();
-}
-$("open-inbox").addEventListener("click", () => openInbox("select"));
-$("friends-inbox").addEventListener("click", () => openInbox("friends"));
-$("i-back").addEventListener("click", () => (inboxReturn === "friends" ? openFriends(friendsReturn) : show("select")));
-$("i-refresh").addEventListener("click", loadInbox);
-$("tab-received").addEventListener("click", () => { inboxTab = "received"; renderInbox(); });
-$("tab-sent").addEventListener("click", () => { inboxTab = "sent"; renderInbox(); });
-
-function renderInbox() {
-  $("tab-received").classList.toggle("on", inboxTab === "received");
-  $("tab-sent").classList.toggle("on", inboxTab === "sent");
-  const list = inbox[inboxTab];
-  const box = $("inbox-list");
-  box.textContent = "";
-  if (!list.length) {
-    box.appendChild(el("div", "empty", inboxTab === "received" ? "받은 신청이 없어요." : "보낸 신청이 없어요."));
-    return;
-  }
-  list.forEach((r) => {
-    const card = el("div", "post");
-    const meta = el("div", "meta");
-    meta.appendChild(el("span", "st", STATUS_LABEL[r.status]));
-    meta.appendChild(el("span", "", `${dayLabel(r.at)} ${hm(r.at)}`));
-    card.appendChild(meta);
-    card.appendChild(el("div", "quote", `${inboxTab === "received" ? "내 글" : "신청한 글"}: ${r.postText}`));
-    card.appendChild(el("div", "text", r.message));
-    const actions = el("div", "actions");
-    if (inboxTab === "received" && r.status === "pending") {
-      const yes = el("button", "ghost sm", "수락");
-      const no = el("button", "ghost sm danger", "거절");
-      const answer = (accept) =>
-        socket.emit("req:answer", { requestId: r.id, accept }, (res) => {
-          if (res && res.ok) { toast(accept ? "수락했어요. 채팅을 시작해 보세요" : "거절했어요"); loadInbox(); }
-          else toast((res && res.error) || "처리하지 못했어요");
-        });
-      yes.addEventListener("click", () => answer(true));
-      no.addEventListener("click", () => { if (confirm("이 신청을 거절할까요?")) answer(false); });
-      actions.append(yes, no);
-    }
-    if (r.status === "accepted") {
-      const go = el("button", "ghost sm", r.waiting ? "들어가기 (상대가 기다리는 중)" : "채팅 시작");
-      go.addEventListener("click", () => openDm(r.id));
-      actions.appendChild(go);
-    }
-    if (actions.children.length) card.appendChild(actions);
-    box.appendChild(card);
-  });
-}
-
-// ---- 친구 구함 게시판 ----
-function openFriends(from) {
-  friendsReturn = from;
-  show("friends");
-  if (!age) {
-    $("f-age-pick").hidden = false;
-    $("f-main").hidden = true;
-    $("f-title").textContent = "친구 구함 게시판";
-    return;
-  }
-  $("f-age-pick").hidden = true;
-  $("f-main").hidden = false;
-  $("f-title").textContent = `친구 구함 · ${AGE_LABEL[age]}`;
-  loadFriends();
-}
-$("open-friends").addEventListener("click", () => openFriends("select"));
-$("f-back").addEventListener("click", () => show("select"));
-document.querySelectorAll("#f-age-seg .chip").forEach((c) =>
-  c.addEventListener("click", () => {
-    age = c.dataset.age;
-    store.set("age", age);
-    renderAge();
-    openFriends(friendsReturn);
-  })
-);
-
-function loadFriends(silent) {
-  if (!age) return;
-  socket.emit("friend:list", { age }, (res) => {
-    if (!res || res.error) return silent || toast((res && res.error) || "불러오지 못했어요");
-    fPosts = res.posts;
-    renderFriends();
-  });
-}
-$("f-refresh").addEventListener("click", () => loadFriends());
-$("f-filter").addEventListener("change", renderFriends);
-setInterval(() => {
-  if (screens.friends.hidden || !age) return;
-  const a = document.activeElement;
-  if (a && $("f-list").contains(a)) return; // 입력 중이면 새로고침 건너뜀
-  loadFriends(true);
-}, 10000);
-
-function renderFriends() {
-  const box = $("f-list");
-  box.textContent = "";
-  const f = $("f-filter").value;
-  const list = f ? fPosts.filter((p) => p.tags.includes(f)) : fPosts;
-  if (!list.length) {
-    box.appendChild(el("div", "empty", "아직 글이 없어요. 첫 글을 남겨 보세요!"));
-    return;
-  }
-  list.forEach((p) => box.appendChild(renderFPost(p)));
-}
-
-function renderFPost(p) {
+function renderPost(p) {
+  const C = BCONF[bk];
   const card = el("div", "post");
   const meta = el("div", "meta");
   meta.appendChild(el("span", "tags", p.tags.length ? p.tags.join(" · ") : "최애 미표시"));
-  meta.appendChild(el("span", "", `${dayLabel(p.at)} ${hm(p.at)}`));
+  meta.appendChild(el("span", "", C.lost ? `${hm(p.at)} 작성` : `${dayLabel(p.at)} ${hm(p.at)}`));
   card.appendChild(meta);
   card.appendChild(el("div", "text", p.text));
 
@@ -982,21 +900,20 @@ function renderFPost(p) {
     const dBtn = el("button", "ghost sm", "삭제");
     dBtn.addEventListener("click", () => {
       if (!confirm("이 글을 삭제할까요?")) return;
-      socket.emit("friend:delete", { postId: p.id }, (res) => {
-        if (res && res.ok) loadFriends(); else toast((res && res.error) || "삭제하지 못했어요");
+      socket.emit(bk + ":delete", { postId: p.id }, (res) => {
+        if (res && res.ok) loadBoard(); else toast((res && res.error) || "삭제하지 못했어요");
       });
     });
     actions.appendChild(dBtn);
   }
   card.appendChild(actions);
 
-  // 채팅 신청창 (간단한 메시지)
   if (reqBtn && !p.requested) {
     const rf = el("form", "req-form");
-    rf.hidden = fReqOpen !== p.id;
+    rf.hidden = bReqOpen !== p.id;
     const inp = el("input");
     inp.maxLength = 50;
-    inp.placeholder = "신청 메시지 (예: 같이 얘기해요!)";
+    inp.placeholder = "신청 메시지 (예: 저 맞아요, 다시 얘기해요!)";
     const send = el("button", "ghost sm", "보내기");
     send.type = "submit";
     rf.append(inp, send);
@@ -1004,22 +921,21 @@ function renderFPost(p) {
       e.preventDefault();
       const message = inp.value.trim();
       if (!message) return toast("신청 메시지를 적어 주세요");
-      socket.emit("req:send", { postId: p.id, age, message }, (res) => {
-        if (res && res.ok) { fReqOpen = null; toast("채팅 신청을 보냈어요"); loadFriends(); loadInbox(); }
+      socket.emit("req:send", { src: C.src, postId: p.id, age, message }, (res) => {
+        if (res && res.ok) { bReqOpen = null; toast("채팅 신청을 보냈어요"); loadBoard(); loadInbox(); }
         else toast((res && res.error) || "보내지 못했어요");
       });
     });
     reqBtn.addEventListener("click", () => {
       rf.hidden = !rf.hidden;
-      fReqOpen = rf.hidden ? null : p.id;
+      bReqOpen = rf.hidden ? null : p.id;
       if (!rf.hidden) inp.focus();
     });
     card.appendChild(rf);
   }
 
-  // 댓글
   const thread = el("div", "comments");
-  thread.hidden = !fOpen.has(p.id);
+  thread.hidden = !bOpen.has(bk + p.id);
   p.comments.forEach((c) => {
     const row = el("div", "cmt");
     if (c.author) row.appendChild(el("span", "by", "글쓴이"));
@@ -1038,51 +954,213 @@ function renderFPost(p) {
     e.preventDefault();
     const text = cin.value.trim();
     if (!text) return;
-    socket.emit("friend:comment", { postId: p.id, text, age }, (res) => {
-      if (res && res.ok) { cin.value = ""; fOpen.add(p.id); loadFriends(); }
+    socket.emit(bk + ":comment", { postId: p.id, text, age }, (res) => {
+      if (res && res.ok) { cin.value = ""; bOpen.add(bk + p.id); loadBoard(); }
       else toast((res && res.error) || "등록하지 못했어요");
     });
   });
   thread.appendChild(form);
   card.appendChild(thread);
-
   cBtn.addEventListener("click", () => {
     thread.hidden = !thread.hidden;
-    if (thread.hidden) fOpen.delete(p.id); else fOpen.add(p.id);
+    if (thread.hidden) bOpen.delete(bk + p.id); else bOpen.add(bk + p.id);
   });
   rBtn.addEventListener("click", () => {
     if (!confirm("이 글을 신고할까요?")) return;
-    socket.emit("friend:report", { postId: p.id }, (res) => {
-      toast(res && res.ok ? "신고했어요" : "신고하지 못했어요");
-      loadFriends(true);
-    });
+    socket.emit(bk + ":report", { postId: p.id }, (res) => { toast(res && res.ok ? "신고했어요" : "신고하지 못했어요"); loadBoard(true); });
   });
   return card;
 }
 
 // ---- 글쓰기 ----
-$("f-toggle").addEventListener("click", () => {
-  const f = $("f-write");
+$("b-toggle").addEventListener("click", () => {
+  const f = $("b-write");
   f.hidden = !f.hidden;
   if (!f.hidden) {
-    fTags.clear();
-    selected.forEach((t) => t !== "All" && fTags.add(t));
-    makeChips($("f-chips"), fTags);
-    $("f-text").focus();
+    if (BCONF[bk].lost) {
+      const base = lastDrop && Date.now() - lastDrop < 24 * 3600 * 1000 ? lastDrop : Date.now();
+      $("b-time").value = hm(base);
+    }
+    bTags.clear();
+    selected.forEach((t) => t !== "All" && bTags.add(t));
+    makeChips($("b-chips"), bTags);
+    $("b-text").focus();
   }
 });
-$("f-text").addEventListener("input", () => { $("f-count").textContent = `${$("f-text").value.length}/300`; });
-$("f-write").addEventListener("submit", (e) => {
+$("b-text").addEventListener("input", () => { $("b-count").textContent = `${$("b-text").value.length}/${BCONF[bk].maxText}`; });
+function timeToTs(val) {
+  const [h, m] = val.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  if (d.getTime() > Date.now() + 60000) d.setDate(d.getDate() - 1);
+  return d.getTime();
+}
+$("b-write").addEventListener("submit", (e) => {
   e.preventDefault();
-  socket.emit("friend:post", { age, text: $("f-text").value.trim(), tags: [...fTags] }, (res) => {
+  if (!consented) return ($("consent").hidden = false);
+  const payload = { age, tags: [...bTags], text: $("b-text").value.trim() };
+  if (BCONF[bk].lost) {
+    if (!$("b-time").value) return toast("튕긴 시각을 골라 주세요");
+    payload.droppedAt = timeToTs($("b-time").value);
+  }
+  socket.emit(bk + ":post", payload, (res) => {
     if (!res || !res.ok) return toast((res && res.error) || "올리지 못했어요");
-    $("f-text").value = "";
-    $("f-count").textContent = "0/300";
-    $("f-write").hidden = true;
+    $("b-text").value = "";
+    $("b-count").textContent = `0/${BCONF[bk].maxText}`;
+    $("b-write").hidden = true;
+    $("b-filter").value = "";
     toast("글을 올렸어요");
-    loadFriends();
+    loadBoard();
   });
 });
+
+// =====================================================
+//  요청함
+// =====================================================
+let inbox = { received: [], sent: [] };
+let inboxTab = "received";
+let inboxReturn = "select";
+function updateBadges() {
+  const n = inbox.received.filter((r) => r.status === "pending").length;
+  const label = n ? `요청함 (${n})` : "요청함";
+  $("open-inbox").textContent = label;
+  $("b-inbox").textContent = label;
+}
+function loadInbox() {
+  if (!socket.connected) return;
+  socket.emit("req:list", {}, (res) => {
+    if (!res || res.error) return;
+    inbox = res;
+    updateBadges();
+    if (current === "inbox") renderInbox();
+  });
+}
+socket.on("req:new", () => { toast("새 채팅 신청이 왔어요. 요청함에서 확인하세요"); loadInbox(); });
+socket.on("req:update", ({ status }) => {
+  toast(status === "accepted" ? "채팅 신청이 수락됐어요! 요청함에서 채팅을 시작하세요" : "채팅 신청이 거절됐어요");
+  loadInbox();
+});
+function openInbox(from) { inboxReturn = from; show("inbox"); loadInbox(); renderInbox(); }
+$("open-inbox").addEventListener("click", () => openInbox("select"));
+$("i-back").addEventListener("click", () => (inboxReturn === "board" ? openBoard(bk, boardReturn) : show("select")));
+$("i-refresh").addEventListener("click", loadInbox);
+$("tab-received").addEventListener("click", () => { inboxTab = "received"; renderInbox(); });
+$("tab-sent").addEventListener("click", () => { inboxTab = "sent"; renderInbox(); });
+function renderInbox() {
+  $("tab-received").classList.toggle("on", inboxTab === "received");
+  $("tab-sent").classList.toggle("on", inboxTab === "sent");
+  const list = inbox[inboxTab];
+  const box = $("inbox-list");
+  box.textContent = "";
+  if (!list.length) return box.appendChild(el("div", "empty", inboxTab === "received" ? "받은 신청이 없어요." : "보낸 신청이 없어요."));
+  list.forEach((r) => {
+    const card = el("div", "post");
+    const meta = el("div", "meta");
+    meta.appendChild(el("span", "st", `${r.src === "lost" ? "사람 찾기" : "친구 구함"} · ${STATUS_LABEL[r.status]}`));
+    meta.appendChild(el("span", "", `${dayLabel(r.at)} ${hm(r.at)}`));
+    card.appendChild(meta);
+    card.appendChild(el("div", "quote", `${inboxTab === "received" ? "내 글" : "신청한 글"}: ${r.postText}`));
+    card.appendChild(el("div", "text", r.message));
+    const actions = el("div", "actions");
+    if (inboxTab === "received" && r.status === "pending") {
+      const yes = el("button", "ghost sm", "수락");
+      const no = el("button", "ghost sm danger", "거절");
+      const answer = (accept) => socket.emit("req:answer", { requestId: r.id, accept }, (res) => {
+        if (res && res.ok) { toast(accept ? "수락했어요. 채팅을 시작해 보세요" : "거절했어요"); loadInbox(); }
+        else toast((res && res.error) || "처리하지 못했어요");
+      });
+      yes.addEventListener("click", () => answer(true));
+      no.addEventListener("click", () => { if (confirm("이 신청을 거절할까요?")) answer(false); });
+      actions.append(yes, no);
+    }
+    if (r.status === "accepted") {
+      const go = el("button", "ghost sm", r.waiting ? "들어가기 (상대가 기다리는 중)" : "채팅 시작");
+      go.addEventListener("click", () => startPair(r.id));
+      actions.appendChild(go);
+    }
+    if (actions.children.length) card.appendChild(actions);
+    box.appendChild(card);
+  });
+}
+
+// =====================================================
+//  그룹 채팅
+// =====================================================
+let rVer = {};
+let rList = {};
+let rMax = 4;
+let rSame = false;
+$("r-same").addEventListener("click", () => { rSame = !rSame; $("r-same").classList.toggle("on", rSame); });
+function openRooms() {
+  show("rooms");
+  $("r-write").hidden = true;
+  if (!age) { $("r-age-pick").hidden = false; $("r-main").hidden = true; return; }
+  $("r-age-pick").hidden = true;
+  $("r-main").hidden = false;
+  $("r-title").textContent = `그룹 채팅 · ${AGE_LABEL[age]}`;
+  $("r-flag").textContent = nonfes ? "논페스 방만 보여요" : "논페스가 아닌 방만 보여요";
+  loadRooms(false, true);
+}
+$("open-rooms").addEventListener("click", openRooms);
+$("r-back").addEventListener("click", () => show("select"));
+document.querySelectorAll("#r-age-seg .chip").forEach((c) => c.addEventListener("click", () => {
+  age = c.dataset.age; store.set("age", age); renderOpts(); openRooms();
+}));
+function loadRooms(silent, useCache) {
+  if (!age) return;
+  const k = age + ":" + nonfes;
+  if (useCache && rList[k]) renderRooms();
+  socket.emit("rooms:list", { age, nonfes, ver: (useCache || silent) && rList[k] ? rVer[k] : undefined }, (res) => {
+    if (!res || res.error) return silent || toast((res && res.error) || "불러오지 못했어요");
+    if (!res.unchanged) { rList[k] = res.rooms; rVer[k] = res.ver; }
+    renderRooms();
+  });
+}
+function renderRooms() {
+  const list = rList[age + ":" + nonfes] || [];
+  const box = $("r-list");
+  box.textContent = "";
+  if (!list.length) return box.appendChild(el("div", "empty", "열려 있는 방이 없어요. 첫 방을 만들어 보세요!"));
+  list.forEach((r) => {
+    const card = el("div", "post room-card");
+    const left = el("div");
+    left.appendChild(el("div", "rt", r.title));
+    left.appendChild(el("div", "rn", `${r.count}/${r.max}명${r.sameAge ? " · 같은 연령대만" : ""}`));
+    const go = el("button", "ghost sm", r.count >= r.max ? "가득 참" : "입장");
+    go.disabled = r.count >= r.max;
+    go.addEventListener("click", () => {
+      if (!consented) return ($("consent").hidden = false);
+      if (room) socket.emit("leave");
+      leaveRoomState();
+      socket.emit("room:join", { roomId: r.id, age, nonfes }, (res) => {
+        if (res && res.error) { toast(res.error); loadRooms(); }
+      });
+    });
+    card.append(left, go);
+    box.appendChild(card);
+  });
+}
+$("r-refresh").addEventListener("click", () => loadRooms());
+$("r-toggle").addEventListener("click", () => { $("r-write").hidden = !$("r-write").hidden; if (!$("r-write").hidden) $("r-name").focus(); });
+document.querySelectorAll("#r-max .chip").forEach((c) => c.addEventListener("click", () => {
+  rMax = Number(c.dataset.n);
+  document.querySelectorAll("#r-max .chip").forEach((x) => x.classList.toggle("on", x === c));
+}));
+$("r-write").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!consented) return ($("consent").hidden = false);
+  const title = $("r-name").value.trim();
+  if (title.length < 2) return toast("방 제목을 2자 이상 적어 주세요");
+  if (room) socket.emit("leave");
+  leaveRoomState();
+  socket.emit("room:create", { title, max: rMax, age, nonfes, sameAge: rSame }, (res) => {
+    if (res && res.error) return toast(res.error);
+    $("r-name").value = "";
+  });
+});
+
+// 시작 화면 정리
+show("select");
 </script>
 </body>
 </html>
