@@ -675,7 +675,7 @@ io.on("connection", (socket) => {
     const entry = {
       cid, sid: socket.id, tags, any, age,
       sameAge: !!p.sameAge, nonfes: !!p.nonfes,
-      mode: Number(p.mode) === GROUP_SIZE ? GROUP_SIZE : 1,
+      mode: 1, // 랜덤 3명 그룹은 제거됨 (1:1만)
       since: Date.now(), have: 0,
     };
     enqueue(entry);
